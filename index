@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps Uploader // Console</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #2f81f7;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --err: #f85149;
+    --input: #0b0f14;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
+  .brand span { color: var(--accent); }
+  .pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--input);
+  }
+  .pill.run { border-color: var(--ok); color: var(--ok); }
+  .pill.idle { color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    background: #21262d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { background: #3d1418; border-color: var(--err); color: #ffb4ae; }
+  button.ok { background: #13391e; border-color: var(--ok); color: #85e89d; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .setup-banner {
+    max-width: 1440px;
+    margin: 12px auto 0;
+    padding: 12px 16px;
+    background: #2c1e0b;
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .col-4 { grid-column: span 4; }
+  .col-6 { grid-column: span 6; }
+  .col-8 { grid-column: span 8; }
+  .col-12 { grid-column: span 12; }
+  @media (max-width: 1020px) {
+    .col-4, .col-6, .col-8 { grid-column: span 12; }
+  }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  textarea { resize: vertical; min-height: 110px; line-height: 1.4; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .dropzone {
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    background: var(--input);
+  }
+  .dropzone.drag { border-color: var(--accent); color: var(--text); }
+  .list-box {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input);
+  }
+  .list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-bottom: 1px solid #1c222b;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .thumb {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1e242d; }
+  th { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .st-ok { color: var(--ok); font-weight: 700; }
+  .st-error { color: var(--err); font-weight: 700; }
+  .st-running { color: var(--warn); font-weight: 700; }
+  .st-idle, .st-finished { color: var(--muted); }
+  .log-box {
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px;
+    height: 190px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+  .muted { color: var(--muted); font-size: 11px; }
+  .progress-wrap { background: var(--input); border: 1px solid var(--border); border-radius: 999px; height: 10px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--ok); width: 0%; transition: width .25s ease; }
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #1f2937;
+    border: 1px solid var(--accent);
+    padding: 9px 14px;
+    border-radius: 6px;
+    display: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <div class="brand">MAPS<span>-UPLOADER</span></div>
+    <span id="envBadge" class="pill idle">loading...</span>
+    <span id="runBadge" class="pill idle">IDLE</span>
+  </div>
+  <div class="actions">
+    <span id="queueInfo" class="muted">coda: 0</span>
+    <button class="ok" id="btnStart" onclick="startRun()">AVVIA UPLOAD</button>
+    <button class="danger" id="btnStop" onclick="stopRun()" disabled>FERMA</button>
+    <button onclick="resetHistory()">Reset Storico</button>
+  </div>
+</header>
+
+<div id="setupBanner" class="setup-banner">
+  <div>
+    <strong>Motore Browser Playwright non installato.</strong>
+    <span class="muted">Necessario per aprire Google Maps e caricare le foto.</span>
+  </div>
+  <button id="btnInstall" class="primary" onclick="installEngine()">Installa Engine Browser (1 click)</button>
+</div>
+
+<main>
+  <!-- 1. PROFILI -->
+  <section class="card col-4">
+    <div class="card-title">
+      <span>1. Account / Profili Google</span>
+      <span id="profCount" class="muted">0</span>
+    </div>
+    <div class="row">
+      <input id="newProfileName" placeholder="nome profilo (es. acc1)">
+      <button class="primary" onclick="loginProfile()">Login Browser</button>
+    </div>
+    <div class="row">
+      <input type="file" id="stateUpload" accept=".json" style="display:none" onchange="importStateFile(this)">
+      <button style="width:100%" onclick="document.getElementById('stateUpload').click()">Importa .state.json (per VDS)</button>
+    </div>
+    <div id="profilesList" class="list-box"></div>
+    <div class="muted">Sul Mac usa "Login Browser", accedi a Google e chiudi la finestra. Su VDS importa il <code>.state.json</code>.</div>
+  </section>
+
+  <!-- 2. FOTO -->
+  <section class="card col-4">
+    <div class="card-title">
+      <span>2. Foto da Caricare</span>
+      <div class="row">
+        <span id="photoCount" class="muted">0</span>
+        <button onclick="clearAllPhotos()">Svuota</button>
+      </div>
+    </div>
+    <div id="dropzone" class="dropzone" onclick="document.getElementById('photoInput').click()">
+      Trascina qui le foto (.jpg, .png, .webp) o clicca per selezionare
+    </div>
+    <input type="file" id="photoInput" multiple accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="uploadPhotos(this.files); this.value='';">
+    <div id="photosList" class="list-box"></div>
+  </section>
+
+  <!-- 3. POSTI -->
+  <section class="card col-4">
+    <div class="card-title">
+      <span>3. Posti Target (Google Maps)</span>
+      <button class="primary" onclick="savePlaces()">Salva Posti</button>
+    </div>
+    <textarea id="placesText" placeholder="Un posto per riga: URL Google Maps o 'Nome Posto, Città'"></textarea>
+    <div class="row">
+      <input id="probeUrl" placeholder="URL o nome posto per test selettori">
+      <button onclick="runProbe()">Probe</button>
+    </div>
+    <div id="probeResult" class="muted"></div>
+  </section>
+
+  <!-- 4. CONFIGURAZIONE -->
+  <section class="card col-8">
+    <div class="card-title">
+      <span>4. Impostazioni Multi-Pagina</span>
+      <button class="primary" onclick="saveConfig()">Salva Configurazione</button>
+    </div>
+    <div class="grid-3">
+      <div>
+        <label>Pagine simultanee (Workers)</label>
+        <input id="cfgWorkers" type="number" min="1" max="30" value="3">
+      </div>
+      <div>
+        <label>Modalità abbinamento</label>
+        <select id="cfgMode">
+          <option value="round-robin">round-robin (distribuisci foto/posti/profili)</option>
+          <option value="all-to-all">all-to-all (ogni foto su ogni posto)</option>
+          <option value="csv">csv (usa jobs.csv)</option>
+        </select>
+      </div>
+      <div>
+        <label>Browser Headless (invisibile)</label>
+        <select id="cfgHeadless">
+          <option value="false">Off (finestra visibile)</option>
+          <option value="true">On (consigliato su VDS)</option>
+        </select>
+      </div>
+      <div>
+        <label>Pausa random min / max (ms)</label>
+        <div class="grid-2">
+          <input id="cfgDelayMin" type="number" min="0" value="1500">
+          <input id="cfgDelayMax" type="number" min="0" value="4000">
+        </div>
+      </div>
+      <div>
+        <label>EXIF Foto</label>
+        <select id="cfgExif">
+          <option value="false">Mantieni EXIF originali</option>
+          <option value="true">Rimuovi EXIF prima dell'upload</option>
+        </select>
+      </div>
+      <div>
+        <label>Timeout pagina (ms)</label>
+        <input id="cfgTimeout" type="number" min="5000" value="45000">
+      </div>
+    </div>
+    <div>
+      <label>Lista Proxy opzionale (uno per riga: http://user:pass@ip:port oppure socks5://ip:port)</label>
+      <textarea id="proxiesText" style="min-height:58px" placeholder="opzionale..."></textarea>
+    </div>
+  </section>
+
+  <!-- ANTEPRIMA CODA -->
+  <section class="card col-4">
+    <div class="card-title">
+      <span>Anteprima Coda</span>
+      <span id="previewCount" class="muted">0 job</span>
+    </div>
+    <div id="queuePreview" class="list-box" style="max-height:220px"></div>
+  </section>
+
+  <!-- 5. MONITOR LIVE -->
+  <section class="card col-8">
+    <div class="card-title">
+      <span>5. Monitor Worker Live</span>
+      <span id="statsLine" class="muted">OK: 0 | ERR: 0 | SKIP: 0</span>
+    </div>
+    <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>W</th><th>Profilo</th><th>Foto</th><th>Posto</th><th>Step</th><th>Stato</th></tr>
+        </thead>
+        <tbody id="workersTable">
+          <tr><td colspan="6" class="muted">Nessun upload in corso</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 6. LOG & SCREENSHOT -->
+  <section class="card col-4">
+    <div class="card-title">
+      <span>Log Eventi &amp; Debug</span>
+      <button onclick="refreshState()">Aggiorna</button>
+    </div>
+    <div id="logBox" class="log-box"></div>
+    <div class="muted" id="shotsBox"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.style.display = 'none', 3500);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadInitial() {
+  try {
+    const data = await api('/api/state');
+    document.getElementById('placesText').value = data.places_text || '';
+    document.getElementById('proxiesText').value = data.proxies_text || '';
+    document.getElementById('cfgWorkers').value = data.config.workers;
+    document.getElementById('cfgMode').value = data.config.pairing_mode;
+    document.getElementById('cfgHeadless').value = String(data.config.headless);
+    document.getElementById('cfgDelayMin').value = data.config.upload_delay_min_ms;
+    document.getElementById('cfgDelayMax').value = data.config.upload_delay_max_ms;
+    document.getElementById('cfgExif').value = String(data.config.strip_exif);
+    document.getElementById('cfgTimeout').value = data.config.timeout_ms;
+    renderStatus(data);
+  } catch (e) {
+    toast('Errore caricamento iniziale: ' + e.message);
+  }
+}
+
+function renderStatus(data) {
+  document.getElementById('envBadge').textContent = `${data.env.os}${data.env.vds ? ' VDS' : ''} • ${data.env.browser}`;
+  const banner = document.getElementById('setupBanner');
+  banner.style.display = data.env.playwright_ready ? 'none' : 'flex';
+  const btnInst = document.getElementById('btnInstall');
+  if (btnInst) {
+    btnInst.disabled = Boolean(data.runner.installing);
+    btnInst.textContent = data.runner.installing ? 'Installazione in corso...' : 'Installa Engine Browser (1 click)';
+  }
+
+  const running = data.runner.running;
+  const rb = document.getElementById('runBadge');
+  rb.textContent = running ? 'IN ESECUZIONE' : 'IDLE';
+  rb.className = 'pill ' + (running ? 'run' : 'idle');
+  document.getElementById('btnStart').disabled = running || !data.env.playwright_ready;
+  document.getElementById('btnStop').disabled = !running;
+  document.getElementById('queueInfo').textContent = `coda: ${data.queue.pending} pronti / ${data.queue.skipped} fatti`;
+
+  document.getElementById('profCount').textContent = data.profiles.length;
+  const pBox = document.getElementById('profilesList');
+  if (!data.profiles.length) {
+    pBox.innerHTML = '<div class="list-item muted">Nessun profilo configurato</div>';
+  } else {
+    pBox.innerHTML = data.profiles.map(p => `
+      <div class="list-item">
+        <div>
+          <strong>${esc(p.name)}</strong>
+          <span class="muted">(${p.has_state ? p.state_cookies + ' cookies' : 'dir locale'})</span>
+        </div>
+        <div class="row">
+          <button onclick="checkProfile('${esc(p.name)}')">Check</button>
+          <a href="/api/profiles/export?name=${encodeURIComponent(p.name)}" download="${esc(p.name)}.state.json"><button>Export</button></a>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('photoCount').textContent = data.photos.length;
+  const phBox = document.getElementById('photosList');
+  if (!data.photos.length) {
+    phBox.innerHTML = '<div class="list-item muted">Nessuna foto in photos/</div>';
+  } else {
+    phBox.innerHTML = data.photos.map(ph => `
+      <div class="list-item">
+        <div class="row">
+          <img class="thumb" src="/api/photo-file?name=${encodeURIComponent(ph.name)}" loading="lazy">
+          <div>
+            <div>${esc(ph.name)}</div>
+            <div class="muted">${ph.kb} KB</div>
+          </div>
+        </div>
+        <button onclick="deletePhoto('${esc(ph.name)}')">X</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('previewCount').textContent = `${data.queue.pending} job`;
+  const qBox = document.getElementById('queuePreview');
+  const prev = data.queue.preview || [];
+  if (!prev.length) {
+    qBox.innerHTML = '<div class="list-item muted">Aggiungi profilo + foto + posti per vedere la coda</div>';
+  } else {
+    qBox.innerHTML = prev.map(j => `
+      <div class="list-item">
+        <div><strong>[${esc(j.profile)}]</strong> ${esc(j.photo)}</div>
+        <div class="muted">${esc(j.place)}</div>
+      </div>
+    `).join('');
+  }
+
+  const st = data.runner.stats;
+  const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('statsLine').textContent =
+    `DONE: ${st.done}/${st.total} | OK: ${st.ok} | ERR: ${st.failed} | SKIP: ${st.skipped}`;
+
+  const wRows = Object.values(data.runner.workers || {});
+  const wt = document.getElementById('workersTable');
+  if (!wRows.length) {
+    wt.innerHTML = '<tr><td colspan="6" class="muted">In attesa di avvio...</td></tr>';
+  } else {
+    wt.innerHTML = wRows.map(w => `
+      <tr>
+        <td>W${w.worker_id}</td>
+        <td>${esc(w.profile)}</td>
+        <td>${esc(w.photo)}</td>
+        <td>${esc(w.place)}</td>
+        <td>${esc(w.step)}</td>
+        <td class="st-${esc(w.status)}">${esc(w.status)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const logBox = document.getElementById('logBox');
+  const atBottom = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 25;
+  logBox.textContent = (data.runner.events || []).join('\n');
+  if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+
+  if (data.logs && data.logs.length) {
+    document.getElementById('shotsBox').innerHTML = 'Ultimi screenshot: ' + data.logs.slice(0, 4).map(
+      f => `<a href="/api/log-file?name=${encodeURIComponent(f)}" target="_blank" style="color:#58a6ff">${esc(f)}</a>`
+    ).join(' • ');
+  }
+}
+
+async function refreshState() {
+  try {
+    const data = await api('/api/status');
+    renderStatus(data);
+  } catch (e) {}
+}
+
+async function installEngine() {
+  try {
+    const r = await api('/api/setup/install', {method: 'POST'});
+    toast(r.message);
+    refreshState();
+  } catch (e) { toast(e.message); }
+}
+
+async function loginProfile() {
+  const name = document.getElementById('newProfileName').value.trim();
+  if (!name) return toast('Inserisci un nome profilo');
+  try {
+    const r = await api('/api/profiles/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name})
+    });
+    toast(r.message);
+  } catch (e) { toast(e.message); }
+}
+
+async function checkProfile(name) {
+  toast('Verifica sessione ' + name + '...');
+  try {
+    const r = await api('/api/profiles/check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name})
+    });
+    toast(`${name}: logged_in=${r.logged_in} (cookies=${r.has_auth_cookie})`);
+  } catch (e) { toast(e.message); }
+}
+
+async function importStateFile(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  let name = document.getElementById('newProfileName').value.trim();
+  if (!name) name = file.name.replace(/\.state\.json$/i, '').replace(/\.json$/i, '');
+  try {
+    const r = await fetch(`/api/profiles/import?name=${encodeURIComponent(name)}`, {
+      method: 'POST',
+      body: file
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    toast('Profilo importato: ' + d.profile);
+    refreshState();
+  } catch (e) { toast(e.message); }
+}
+
+async function uploadPhotos(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let uploaded = 0;
+  for (const f of files) {
+    try {
+      const r = await fetch('/api/photos', {
+        method: 'POST',
+        headers: {'X-Filename': encodeURIComponent(f.name)},
+        body: f
+      });
+      if (r.ok) uploaded++;
+    } catch (e) {}
+  }
+  toast(`Caricate ${uploaded}/${files.length} foto`);
+  refreshState();
+}
+
+async function deletePhoto(name) {
+  try {
+    await api('/api/photos?name=' + encodeURIComponent(name), {method: 'DELETE'});
+    refreshState();
+  } catch (e) { toast(e.message); }
+}
+
+async function clearAllPhotos() {
+  if (!confirm('Eliminare tutte le foto in photos/?')) return;
+  await api('/api/photos?all=1', {method: 'DELETE'});
+  toast('Cartella foto svuotata');
+  refreshState();
+}
+
+async function savePlaces(rethrow = false) {
+  try {
+    const text = document.getElementById('placesText').value;
+    const r = await api('/api/places', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text})
+    });
+    toast(`Posti salvati (${r.count})`);
+    refreshState();
+  } catch (e) {
+    toast(e.message);
+    if (rethrow) throw e;
+  }
+}
+
+async function saveConfig(rethrow = false) {
+  try {
+    const payload = {
+      workers: Number(document.getElementById('cfgWorkers').value),
+      pairing_mode: document.getElementById('cfgMode').value,
+      headless: document.getElementById('cfgHeadless').value === 'true',
+      upload_delay_min_ms: Number(document.getElementById('cfgDelayMin').value),
+      upload_delay_max_ms: Number(document.getElementById('cfgDelayMax').value),
+      strip_exif: document.getElementById('cfgExif').value === 'true',
+      timeout_ms: Number(document.getElementById('cfgTimeout').value),
+      proxies_text: document.getElementById('proxiesText').value
+    };
+    await api('/api/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    toast('Configurazione salvata');
+    refreshState();
+  } catch (e) {
+    toast(e.message);
+    if (rethrow) throw e;
+  }
+}
+
+async function startRun() {
+  try {
+    await savePlaces(true);
+    await saveConfig(true);
+    const r = await api('/api/run/start', {method: 'POST'});
+    toast(`Avviato: ${r.total} upload con ${r.workers} worker`);
+    refreshState();
+  } catch (e) { toast(e.message); }
+}
+
+async function stopRun() {
+  try {
+    await api('/api/run/stop', {method: 'POST'});
+    toast('Arresto in corso...');
+  } catch (e) { toast(e.message); }
+}
+
+async function resetHistory() {
+  await api('/api/history/reset', {method: 'POST'});
+  toast('Storico completati azzerato');
+  refreshState();
+}
+
+async function runProbe() {
+  const place = document.getElementById('probeUrl').value.trim();
+  if (!place) return toast('Inserisci un URL o nome posto');
+  document.getElementById('probeResult').textContent = 'Ispezione in corso...';
+  try {
+    const r = await api('/api/probe', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({place})
+    });
+    document.getElementById('probeResult').textContent =
+      `Controlli trovati: ${r.matching_controls.length} | frames: ${r.frames.length}`;
+    refreshState();
+  } catch (e) {
+    document.getElementById('probeResult').textContent = 'Errore: ' + e.message;
+  }
+}
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag');
+  uploadPhotos(e.dataTransfer.files);
+});
+
+loadInitial();
+setInterval(refreshState, 1200);
+</script>
+</body>
+</html>
